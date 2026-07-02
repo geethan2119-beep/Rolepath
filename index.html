@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rolepath — AI Career Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+
+  <!-- Sign up / Sign in -->
+  <div id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon">RP</div>
+        <h1>Rolepath</h1>
+        <p class="muted">Your AI career command center</p>
+      </div>
+      <p class="auth-lead">Create an account to discover scored jobs, build your hiring profile, and track your pipeline.</p>
+      <div class="oauth-buttons">
+        <button type="button" class="oauth-btn google" data-oauth="google">
+          <span class="oauth-icon">G</span> Continue with Google
+        </button>
+        <button type="button" class="oauth-btn linkedin" data-oauth="linkedin">
+          <span class="oauth-icon">in</span> Continue with LinkedIn
+        </button>
+        <button type="button" class="oauth-btn apple" data-oauth="apple">
+          <span class="oauth-icon"></span> Continue with Apple
+        </button>
+      </div>
+      <p class="auth-fine muted">Prototype demo — OAuth is simulated. No real credentials are sent.</p>
+    </div>
+  </div>
+
+  <div class="app-layout hidden" id="appShell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon" aria-hidden="true">RP</div>
+        <div>
+          <strong>Rolepath</strong>
+          <span>AI career command center</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <button class="nav-item" data-page="profile"><span class="nav-icon">◈</span> Profile</button>
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">◉</span> Home</button>
+        <button class="nav-item" data-page="search"><span class="nav-icon">◎</span> Matches <span id="recCountBadge" class="nav-badge">0</span></button>
+        <button class="nav-item" data-page="tracker"><span class="nav-icon">▣</span> Pipeline <span id="trackerBadge" class="nav-badge">0</span></button>
+        <button class="nav-item" data-page="saved"><span class="nav-icon">◇</span> Saved <span id="savedBadge" class="nav-badge">0</span></button>
+        <button class="nav-item" data-page="analytics"><span class="nav-icon">◫</span> Analytics</button>
+        <button class="nav-item" data-page="resumes"><span class="nav-icon">▤</span> Resumes</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="weekly-goal-mini" id="sidebarGoal"></div>
+        <button id="resetDemoBtn" class="ghost-btn" type="button">Reset demo</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <p class="page-eyebrow" id="pageEyebrow">Home</p>
+          <h1 id="pageTitle">Home</h1>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="signout-btn" id="signOutBtn">Sign out</button>
+          <button type="button" class="avatar" id="avatarBtn" title="Your profile">G</button>
+        </div>
+      </header>
+
+      <!-- Profile (LinkedIn-style, hiring manager view) -->
+      <section id="page-profile" class="page">
+        <div class="profile-toolbar">
+          <div class="profile-view-toggle">
+            <button type="button" class="view-btn active" data-profile-view="edit">Edit profile</button>
+            <button type="button" class="view-btn" data-profile-view="preview">Hiring manager view</button>
+          </div>
+          <div class="profile-actions">
+            <label class="publish-toggle">
+              <input type="checkbox" id="profilePublished" />
+              <span>Published</span>
+            </label>
+            <button type="button" class="btn-outline" id="copyProfileLink">Copy share link</button>
+          </div>
+        </div>
+        <div id="profileContent"></div>
+      </section>
+
+      <section id="page-dashboard" class="page active-page">
+        <div class="search-hero">
+          <div class="hero-badge">Powered by multi-platform scan</div>
+          <h2>Find roles scored to <em>your</em> resume</h2>
+          <p>Rolepath scans LinkedIn, Indeed, Glassdoor, Greenhouse, Lever &amp; Ashby — ranking every opening 0–100, even when the title doesn't match.</p>
+          <div class="platform-pills">
+            <span class="platform-pill li">LinkedIn</span>
+            <span class="platform-pill indeed">Indeed</span>
+            <span class="platform-pill glassdoor">Glassdoor</span>
+            <span class="platform-pill greenhouse">Greenhouse</span>
+            <span class="platform-pill lever">Lever</span>
+            <span class="platform-pill ashby">Ashby</span>
+          </div>
+          <div class="search-hero-actions">
+            <label class="upload-btn"><input type="file" id="resumeUpload" accept=".pdf,.doc,.docx,.txt" hidden />Upload resume</label>
+            <select id="resumePicker" class="select-input" aria-label="Select resume"></select>
+            <button id="searchJobsBtn" class="search-btn" type="button">Scan &amp; match jobs</button>
+          </div>
+          <div id="crawlProgress" class="crawl-progress hidden">
+            <div class="crawl-steps" id="crawlSteps"></div>
+            <div class="progress-track"><div class="progress-fill" id="crawlFill"></div></div>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <label>Job type <select id="filterJobType" class="select-input"><option value="">All types</option><option value="Full-time">Full-time</option><option value="Remote">Remote</option><option value="Hybrid">Hybrid</option><option value="Contract">Contract</option></select></label>
+          <label>Level <select id="filterLevel" class="select-input"><option value="">All levels</option><option value="1-3">1–3 yrs</option><option value="2-4">2–4 yrs</option><option value="3-4">3–4 yrs</option><option value="3-5">3–5 yrs</option></select></label>
+          <label>Visa type <select id="filterVisa" class="select-input"><option value="">All visa types</option><option value="OPT">OPT / CPT</option><option value="H1B">H1B / OPT</option><option value="Green Card">Green Card</option><option value="Citizen">Citizen only</option></select></label>
+        </div>
+
+        <div class="sort-tabs" role="tablist">
+          <button class="sort-tab active" data-sort="relevant" type="button">Relevant</button>
+          <button class="sort-tab" data-sort="recommend" type="button">Recommend</button>
+          <button class="sort-tab" data-sort="latest" type="button">Latest</button>
+        </div>
+
+        <div class="dash-grid">
+          <div class="dash-stats" id="dashQuickStats"></div>
+          <div class="goal-card" id="weeklyGoalCard"></div>
+        </div>
+
+        <div class="dashboard-preview">
+          <div class="panel-header"><h3>Top matches for you</h3><button class="link-btn" data-goto="search" type="button">View all →</button></div>
+          <div id="topRecsPreview" class="job-cards compact"></div>
+        </div>
+      </section>
+
+      <section id="page-search" class="page">
+        <div class="filter-bar inline">
+          <label>Job type <select id="filterJobType2" class="select-input"><option value="">All</option><option value="Full-time">Full-time</option><option value="Remote">Remote</option><option value="Hybrid">Hybrid</option><option value="Contract">Contract</option></select></label>
+          <label>Level <select id="filterLevel2" class="select-input"><option value="">All</option><option value="1-3">1–3 yrs</option><option value="2-4">2–4 yrs</option><option value="3-4">3–4 yrs</option><option value="3-5">3–5 yrs</option></select></label>
+          <label>Visa <select id="filterVisa2" class="select-input"><option value="">All</option><option value="OPT">OPT / CPT</option><option value="H1B">H1B / OPT</option><option value="Green Card">Green Card</option><option value="Citizen">Citizen only</option></select></label>
+        </div>
+        <div class="sort-tabs">
+          <button class="sort-tab active" data-sort="relevant" type="button">Relevant</button>
+          <button class="sort-tab" data-sort="recommend" type="button">Recommend</button>
+          <button class="sort-tab" data-sort="latest" type="button">Latest</button>
+        </div>
+        <div class="page-toolbar">
+          <input id="jobSearchInput" type="search" class="search-input" placeholder="Search company, role, skills…" />
+        </div>
+        <div id="searchEmpty" class="empty-state hidden">
+          <h3>No matches yet</h3>
+          <p>Upload your resume and run a scan from Home.</p>
+          <button class="search-btn" data-goto="dashboard" type="button">Go to Home</button>
+        </div>
+        <div id="jobResults" class="job-cards"></div>
+      </section>
+
+      <section id="page-tracker" class="page">
+        <div class="page-toolbar tracker-toolbar">
+          <div class="tracker-tabs">
+            <button class="tracker-tab" data-tracker="all" type="button">All</button>
+            <button class="tracker-tab active" data-tracker="submitted" type="button">Submitted</button>
+            <button class="tracker-tab" data-tracker="interview" type="button">Interview</button>
+            <button class="tracker-tab" data-tracker="rejected" type="button">Rejected</button>
+          </div>
+          <div class="view-toggle">
+            <button class="view-btn active" data-tracker-view="list" type="button">List</button>
+            <button class="view-btn" data-tracker-view="kanban" type="button">Board</button>
+          </div>
+        </div>
+        <div id="trackerFollowups" class="followup-banner hidden"></div>
+        <div id="trackerEmpty" class="empty-state hidden">
+          <h3>Your pipeline is empty</h3>
+          <p>Open a job description, apply on the company site, then confirm when you return.</p>
+        </div>
+        <div id="trackerList" class="job-cards"></div>
+        <div id="trackerKanban" class="kanban-board hidden"></div>
+      </section>
+
+      <section id="page-saved" class="page">
+        <p class="page-hint">Shortlist roles to compare later — add excitement ratings to prioritize.</p>
+        <div id="savedEmpty" class="empty-state hidden">
+          <h3>No saved jobs</h3>
+          <p>Bookmark any match to build your shortlist.</p>
+        </div>
+        <div id="savedList" class="job-cards"></div>
+      </section>
+
+      <section id="page-analytics" class="page">
+        <p class="analytics-intro">Search performance, match quality, and pipeline health at a glance.</p>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="analytics-row">
+          <div class="chart-panel"><h3>Score distribution</h3><div id="scoreDistChart" class="chart-bars"></div></div>
+          <div class="chart-panel"><h3>By platform</h3><div id="platformChart" class="chart-bars"></div></div>
+          <div class="chart-panel"><h3>Pipeline funnel</h3><div id="pipelineChart" class="pipeline-stats"></div></div>
+        </div>
+        <div class="analytics-row">
+          <div class="chart-panel"><h3>By level</h3><div id="experienceChart" class="chart-bars"></div></div>
+          <div class="chart-panel"><h3>By visa</h3><div id="visaChart" class="chart-bars"></div></div>
+          <div class="chart-panel"><h3>By job type</h3><div id="jobTypeChart" class="chart-bars"></div></div>
+        </div>
+      </section>
+
+      <section id="page-resumes" class="page">
+        <label class="upload-btn"><input type="file" id="resumeUploadPage" accept=".pdf,.doc,.docx,.txt" hidden />+ Upload resume</label>
+        <div id="resumeList" class="resume-grid"></div>
+      </section>
+
+      <section id="page-jobdetail" class="page job-detail-page">
+        <button class="back-btn" type="button" data-goto-back>← Back</button>
+        <div id="jobDetailContent"></div>
+      </section>
+    </div>
+  </div>
+
+  <dialog id="applyConfirmModal" class="confirm-modal">
+    <div class="confirm-icon">✉</div>
+    <h2 id="confirmTitle">Did you apply?</h2>
+    <p id="confirmBody" class="muted"></p>
+    <div class="confirm-actions">
+      <button class="btn-outline" type="button" id="confirmNotApplied">Not yet</button>
+      <button class="btn-primary" type="button" id="confirmApplied">Yes, I applied</button>
+    </div>
+  </dialog>
+
+  <script src="seed-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
